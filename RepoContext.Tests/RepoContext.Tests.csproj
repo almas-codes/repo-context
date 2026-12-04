@@ -19,6 +19,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Fixture sources are data for the scanner, not part of this test assembly. -->
+    <Compile Remove="Fixtures/**" />
+    <Content Include="Fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\RepoContext.Core\RepoContext.Core.csproj" />
   </ItemGroup>
 
