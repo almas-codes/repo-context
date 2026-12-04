@@ -17,10 +17,12 @@ public class ExportCommand : Command<ExportCommand.Settings>
         AnsiConsole.MarkupLine($"Indexed [yellow]{report.SymbolCount}[/] public symbols from [yellow]{report.SourceFileCount}[/] .cs files.");
         AnsiConsole.MarkupLine($"Wrote {string.Join(", ", report.Files.Select(Markup.Escape))} to [blue]{Markup.Escape(report.OutputDirectory)}[/]");
         AnsiConsole.WriteLine();
-        AnsiConsole.MarkupLine("[bold]Token budget[/] [grey](estimate: characters / 4)[/]");
-        AnsiConsole.MarkupLine($"  Full source: ~{report.EstimatedSourceTokens:N0} tokens");
-        AnsiConsole.MarkupLine($"  Index:       ~{report.EstimatedIndexTokens:N0} tokens");
-        AnsiConsole.MarkupLine($"  Saving:      ~{report.SavingPercent:0}%");
+        AnsiConsole.MarkupLine("[bold]Token estimate[/] [grey](characters / 4; an estimate, not a model tokenizer count)[/]");
+        AnsiConsole.MarkupLine($"  All .cs source analyzed (excludes bin, obj, generated): ~{report.EstimatedSourceTokens:N0} tokens");
+        AnsiConsole.MarkupLine($"  Index written to .ai/:                                  ~{report.EstimatedIndexTokens:N0} tokens");
+        AnsiConsole.MarkupLine(report.SavingPercent >= 0
+            ? $"  Estimated reduction: ~{report.SavingPercent:0}%"
+            : $"  The index is ~{-report.SavingPercent:0}% larger than the source; it saves nothing here.");
 
         return 0;
     }

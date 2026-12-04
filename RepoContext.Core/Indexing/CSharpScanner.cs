@@ -61,19 +61,33 @@ public static class CSharpScanner
         while (pending.Count > 0)
         {
             var directory = pending.Pop();
-
-            foreach (var file in Directory.EnumerateFiles(directory, "*.cs"))
+            string[] files;
+            string[] subdirectories;
+            try
             {
+                files = Directory.GetFiles(directory, "*.cs");
+                subdirectories = Directory.GetDirectories(directory);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                continue; // Protected folders are skipped rather than aborting the whole scan.
+            }
+
+            foreach (var file in files)
+            {
+                // The "*.cs" pattern can also match 8.3-style short extensions on Windows; keep exact matches only.
                 if (string.Equals(Path.GetExtension(file), ".cs", StringComparison.OrdinalIgnoreCase))
                 {
                     yield return file;
                 }
             }
 
-            foreach (var subdirectory in Directory.EnumerateDirectories(directory))
+            foreach (var subdirectory in subdirectories)
             {
                 var name = Path.GetFileName(subdirectory);
-                if (!SkippedDirectories.Contains(name) && !name.StartsWith('.'))
+                // Skip symlinks and junctions: they can point back up the tree and loop forever.
+                var isLink = (new DirectoryInfo(subdirectory).Attributes & FileAttributes.ReparsePoint) != 0;
+                if (!isLink && !SkippedDirectories.Contains(name) && !name.StartsWith('.'))
                 {
                     pending.Push(subdirectory);
                 }
@@ -103,7 +117,16 @@ public static class CSharpScanner
         }
 
         string project;
-        var csproj = Directory.GetFiles(directory, "*.csproj").FirstOrDefault();
+        string? csproj;
+        try
+        {
+            csproj = Directory.GetFiles(directory, "*.csproj").FirstOrDefault();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            csproj = null;
+        }
+
         if (csproj is not null)
         {
             project = Path.GetFileNameWithoutExtension(csproj);
