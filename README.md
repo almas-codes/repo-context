@@ -19,6 +19,39 @@ Not built yet: an `ask` command, an MCP server, incremental updates, and languag
 
 Large .NET repositories do not fit in an assistant's context window. Pasting or letting an agent read every `.cs` file costs many tokens, and most of that text is method bodies the agent does not need to choose an API call. A signature index keeps the public surface and drops the bodies. On this repository, the estimated source is about 7,600 tokens and the index about 1,300 (roughly 83% smaller); on DotnetJobKit (111 `.cs` files, 535 public symbols) the estimate was about 99,000 tokens for the source and 14,000 for the index (about 86%). These are estimates; see below.
 
+## Why it's the right choice
+
+- **Roslyn parses the source.** Declarations are read by `CSharpSyntaxTree.ParseText` from `Microsoft.CodeAnalysis.CSharp`, the C# compiler's own parser, not by regular expressions. Signatures are copied from the syntax tree, so the assistant sees the declaration as written.
+- **No build or restore.** The scanner reads syntax only, so it works on a fresh clone with no NuGet packages restored and no solution compiled. The reader can index a repository before setting up its build.
+- **A small index.** On this repository the estimated source is about 7,600 tokens and the index about 1,300 (about 83% smaller). On DotnetJobKit the estimate fell from about 99,000 to 14,000 (about 86%). The reader gets the public API surface for a fraction of the context cost.
+- **Exact lookup.** `query <name>` matches a simple name, a qualified name or a dotted suffix, and prints the kind, signature, file and line. The reader can jump straight to the declaration instead of searching the tree.
+- **Only hand-written public API.** The scanner skips `bin`, `obj`, `node_modules`, dot-folders, symlinks and junctions, and generated files. Build output and generated code do not crowd out the types the reader cares about.
+
+## How it compares
+
+| Tool | What it is | Pick it instead when |
+|---|---|---|
+| [Repomix](https://github.com/yamadashy/repomix) | Packs a whole repository into one file (Markdown, XML or plain text) that you give to an assistant. Supports many languages. | You want the full source of a repository, including method bodies, in one file, or your project is not C#. |
+| [aider's repo map](https://aider.chat/docs/repomap.html) | Part of the aider coding assistant. Uses tree-sitter to extract definitions and references across many languages and ranks them to fit a token budget. | You already work in aider, or you need a ranked map across several languages. |
+| Pasting files | You choose the files and paste them into the chat. No tool, no index. | The task touches two or three known files, or you need the exact text of one method. |
+
+Repomix and aider's repo map support many languages. This project reads only C# (`.cs`) files and writes signatures without method bodies, so pick Repomix when you need the bodies or a language other than C#.
+
+## Key facts
+
+| Item | Value |
+|---|---|
+| Target framework | .NET 10 (`net10.0`); build with the .NET 10 SDK |
+| Tests | 4 passing (`dotnet test RepoContext.slnx`) |
+| License | MIT (see [LICENSE](LICENSE)) |
+| Token estimate | Characters divided by 4. This is an estimate, not a count from a model's tokenizer. |
+
+## Who it is for
+
+- Developers who use Claude Code, Cursor, Copilot or Codex on a large C# repository.
+- Teams that want a short, committed API map for agents, such as `.ai/index.md` referenced from `AGENTS.md`.
+- Anyone who wants a repeatable, low-cost way to show an assistant the public API of a .NET codebase.
+
 ## Quick start
 
 Requires the .NET 10 SDK. From the root of the C# repository you want to index:
