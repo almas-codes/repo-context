@@ -143,7 +143,7 @@ Issues and pull requests are welcome.
 
 ## License
 
-No `LICENSE` file is in the repository yet, so no license is granted. Add one before others reuse the code.
+MIT. See [LICENSE](LICENSE).
 
 ---
 
